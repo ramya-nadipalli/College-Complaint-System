@@ -59,7 +59,7 @@
       <div class="topbar">
         <div class="topbar-title">
           <h2>Dashboard</h2>
-          <p id="greeting">Good morning! Here's your complaint overview.</p>
+          <p id="greeting">Welcome! Here's your complaint overview.</p>
         </div>
         <div class="topbar-actions">
           <div style="position:relative;">
@@ -198,8 +198,8 @@
 
     // Greeting
     const hour = new Date().getHours();
-    const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-    document.getElementById('greeting').textContent = greet + ', ' + (user.name || 'Student') + '! Here's your complaint overview.';
+    const greet = (hour >= 5 && hour < 12) ? 'Good morning' : (hour >= 12 && hour < 16) ? 'Good afternoon' : 'Good evening';
+    document.getElementById('greeting').textContent = `${greet}, ${user.name || 'Student'}! Here's your complaint overview.`;
 
     function loadDashboard() {
       const complaints = getComplaints(user.username);
