@@ -1305,6 +1305,46 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   margin-right: 12px;
   flex-shrink: 0;
 }
+.dashboard-footer {
+  margin-top: auto;
+  padding: 18px 40px;
+  border-top: 1px solid var(--border-glass);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: rgba(10, 14, 26, 0.45);
+}
+.dashboard-footer strong,
+.dashboard-footer a.author-link {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.dashboard-footer a.author-link:hover { color: var(--color-accent); text-decoration: underline; }
+.github-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-glass);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+.github-link-pill:hover {
+  border-color: var(--color-primary);
+  color: var(--text-primary);
+  background: rgba(99, 102, 241, 0.12);
+}
 @keyframes slideInRight {
   from { opacity: 0; transform: translateX(40px); }
   to { opacity: 1; transform: translateX(0); }
@@ -1365,4 +1405,5 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   .mobile-menu-btn { display: inline-flex; }
   .topbar-left { display: flex; align-items: center; }
   .solved-popup-banner { flex-direction: column; }
+  .dashboard-footer { padding: 16px 20px; }
 }
