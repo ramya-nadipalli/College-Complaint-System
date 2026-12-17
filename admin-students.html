@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registered Students – ACET Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-blob blob1" style="background:radial-gradient(circle,#7c3aed,transparent);"></div>
+  <div class="bg-blob blob2" style="background:radial-gradient(circle,#dc2626,transparent);"></div>
+
+  <div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <span class="brand-icon">🛡️</span>
+          <span class="brand-name">Admin Panel</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <span class="nav-section-label">Management</span>
+        <a href="admin-dashboard.html" class="sidebar-link"><span class="link-icon">📊</span> Dashboard</a>
+        <a href="admin-complaints.html" class="sidebar-link"><span class="link-icon">📋</span> All Complaints <span class="badge" id="sidebar-pending">0</span></a>
+        <a href="admin-students.html" class="sidebar-link active"><span class="link-icon">🎓</span> Registered Students <span class="badge" id="sidebar-new-students" style="display:none;">0</span></a>
+        <span class="nav-section-label" style="margin-top:24px;">Account</span>
+        <a href="#" class="sidebar-link" onclick="logout()"><span class="link-icon">🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="avatar" id="admin-avatar" style="background:linear-gradient(135deg,#dc2626,#9333ea);">S</div>
+          <div class="user-info">
+            <span class="user-name" id="admin-name">Sriya Nadipalli</span>
+            <span class="user-role" style="color:#fca5a5;">Administrator</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <div class="topbar-title">
+          <h2>🎓 Registered Students</h2>
+          <p>View newly registered students and inspect their complaints</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline btn-sm" onclick="markStudentsSeen()">✓ Mark All Viewed</button>
+          <a href="admin-complaints.html" class="btn btn-primary btn-sm">All Complaints</a>
+        </div>
+      </div>
+
+      <div class="page-content stagger">
+        <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="stat-card glass-card">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Newly Registered</span>
+              <div class="stat-card-icon" style="background:rgba(16,185,129,0.15);">🆕</div>
+            </div>
+            <div class="stat-card-value" style="color:#6ee7b7;" id="stu-new-count">0</div>
+            <div class="stat-card-sub">Unreviewed signups</div>
+          </div>
+          <div class="stat-card glass-card">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Total Registered</span>
+              <div class="stat-card-icon" style="background:rgba(99,102,241,0.15);">🎓</div>
+            </div>
+            <div class="stat-card-value" id="stu-total-count">0</div>
+            <div class="stat-card-sub">Student accounts created</div>
+          </div>
+          <div class="stat-card glass-card">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Complaints by New Students</span>
+              <div class="stat-card-icon" style="background:rgba(245,158,11,0.15);">📝</div>
+            </div>
+            <div class="stat-card-value" style="color:#fcd34d;" id="stu-complaints-count">0</div>
+            <div class="stat-card-sub">Filed by registered students</div>
+          </div>
+        </div>
+
+        <div class="table-card glass-card">
+          <div class="table-header">
+            <span class="table-title">Student Directory <span id="stu-count-label" style="color:var(--text-muted);font-size:13px;font-weight:400;"></span></span>
+            <div class="table-actions">
+              <input type="text" id="stu-search" class="search-input" placeholder="Search name, username, dept..." oninput="loadStudents()">
+            </div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Username</th>
+                <th>Department</th>
+                <th>Email</th>
+                <th>Registered On</th>
+                <th>Complaints</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="main.js"></script>
+  <script src="data.js"></script>
+  <script>
+    adminGuard();
+    const user = JSON.parse(localStorage.getItem('acet_user') || '{}');
+    document.getElementById('admin-name').textContent = user.name || 'Sriya Nadipalli';
+    document.getElementById('admin-avatar').textContent = (user.name || 'S')[0].toUpperCase();
+
+    function loadStudents() {
+      const q = document.getElementById('stu-search').value.trim().toLowerCase();
+      const students = getRegisteredStudents();
+      const allComplaints = getAllComplaints();
+
+      const pendingTotal = allComplaints.filter(c => c.status === 'Pending').length;
+      const pendingBadge = document.getElementById('sidebar-pending');
+      pendingBadge.textContent = pendingTotal;
+      pendingBadge.style.display = pendingTotal ? 'inline-flex' : 'none';
+
+      const newCount = students.filter(s => s.seenByAdmin === false).length;
+      const newBadge = document.getElementById('sidebar-new-students');
+      newBadge.textContent = newCount;
+      newBadge.style.display = newCount ? 'inline-flex' : 'none';
+
+      const regUsernames = new Set(students.map(s => s.username));
+      const regComplaints = allComplaints.filter(c => regUsernames.has(c.student)).length;
+
+      document.getElementById('stu-new-count').textContent = newCount;
+      document.getElementById('stu-total-count').textContent = students.length;
+      document.getElementById('stu-complaints-count').textContent = regComplaints;
+
+      const filtered = students.filter(s =>
+        !q ||
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.username || '').toLowerCase().includes(q) ||
+        (s.email || '').toLowerCase().includes(q) ||
+        (s.department || '').toLowerCase().includes(q)
+      );
+
+      document.getElementById('stu-count-label').textContent = `(${filtered.length} students)`;
+      const tbody = document.getElementById('students-tbody');
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><span class="empty-icon">🎓</span><h3>No registered students yet</h3><p>When new students create an account, they will appear here automatically.</p></div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const stuComplaints = allComplaints.filter(c => c.student === s.username);
+        const stuPending = stuComplaints.filter(c => c.status === 'Pending').length;
+        const isNew = s.seenByAdmin === false;
+        return `
+          <tr>
+            <td>
+              <span style="font-weight:600;">${escapeHtml(s.name)}</span>
+              ${isNew ? '<span class="badge-new" style="margin-left:8px;">New</span>' : ''}
+            </td>
+            <td style="color:var(--text-secondary);">@${escapeHtml(s.username)}</td>
+            <td><span class="cat-badge">${escapeHtml(s.department || 'General')}</span></td>
+            <td style="color:var(--text-muted);font-size:12px;">${escapeHtml(s.email)}</td>
+            <td style="color:var(--text-muted);font-size:12px;">${formatDate(s.registered_at)}</td>
+            <td>
+              <span style="font-weight:600;">${stuComplaints.length}</span>
+              ${stuPending ? `<span style="color:#fcd34d;font-size:11px;margin-left:6px;">(${stuPending} pending)</span>` : ''}
+            </td>
+            <td>
+              <a href="admin-complaints.html?student=${encodeURIComponent(s.username)}" class="btn btn-outline btn-sm">View Complaints →</a>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function markStudentsSeen() {
+      const list = JSON.parse(localStorage.getItem('acet_registered_users') || '[]')
+        .map(s => ({ ...s, seenByAdmin: true }));
+      localStorage.setItem('acet_registered_users', JSON.stringify(list));
+      showToast('All newly registered students marked as viewed.', 'success');
+      loadStudents();
+    }
+
+    loadStudents();
+  </script>
+</body>
+</html>

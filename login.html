@@ -62,7 +62,6 @@
     </div>
 
     <p class="auth-footer">Don't have an account? <a href="register.html">Register here</a></p>
-    <p class="auth-footer" style="margin-top:8px;">Are you an admin? <a href="admin-login.html">Admin Login →</a></p>
   </div>
 
   <div id="toast-container"></div>
@@ -103,6 +102,7 @@
         if (user) {
           localStorage.setItem('acet_user', JSON.stringify(user));
           localStorage.setItem('acet_logged_in', 'true');
+          sessionStorage.setItem('acet_just_logged_in', 'true');
           showToast('Welcome back, ' + user.name + '! 🎉', 'success');
           setTimeout(() => { window.location.href = 'dashboard.html'; }, 900);
         } else {

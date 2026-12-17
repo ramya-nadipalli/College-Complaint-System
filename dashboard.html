@@ -246,8 +246,8 @@
         tbody.innerHTML = recent.map((c, i) => `
           <tr>
             <td style="color:var(--text-muted);font-size:12px;">#${c.id}</td>
-            <td><span style="font-weight:500;">${c.title}</span></td>
-            <td><span class="cat-badge">${c.category}</span></td>
+            <td><span style="font-weight:500;">${escapeHtml(c.title)}</span></td>
+            <td><span class="cat-badge">${escapeHtml(c.category)}</span></td>
             <td>${statusBadge(c.status)}</td>
             <td style="color:var(--text-muted);font-size:12px;">${formatDate(c.submitted_at)}</td>
             <td><a href="my-complaints.html" class="btn btn-ghost btn-sm">View →</a></td>
@@ -260,34 +260,43 @@
     function loadNotifs() {
       const notifs = getNotifications(user.username);
       const unread = notifs.filter(n => !n.read).length;
-      document.getElementById('notif-count').textContent = unread;
-      if (!unread) document.getElementById('notif-count').style.display = 'none';
+      const badge = document.getElementById('notif-count');
+      badge.textContent = unread;
+      badge.style.display = unread ? 'flex' : 'none';
       const list = document.getElementById('notif-list');
       if (!notifs.length) {
         list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">No notifications yet.</div>';
         return;
       }
-      list.innerHTML = notifs.slice(0,5).map(n => `
-        <div class="notif-item ${n.read ? '' : 'unread'}">
-          <div class="notif-icon-wrap">${n.icon}</div>
+      list.innerHTML = notifs.slice(0, 8).map(n => `
+        <div class="notif-item ${n.read ? '' : 'unread'}" style="cursor:pointer;" onclick="openNotif(${n.id})">
+          <div class="notif-icon-wrap">${n.icon || '🔔'}</div>
           <div class="notif-body">
-            <div class="notif-text">${n.text}</div>
+            <div class="notif-text">${escapeHtml(n.text)}</div>
             <div class="notif-time">${formatDate(n.time)}</div>
           </div>
         </div>
       `).join('');
     }
 
-    function markAllRead() {
+    function openNotif(notifId) {
       let notifs = getNotifications(user.username);
-      notifs = notifs.map(n => ({...n, read: true}));
+      notifs = notifs.map(n => n.id === notifId ? { ...n, read: true, popupDismissed: true } : n);
       localStorage.setItem('acet_notifs_' + user.username, JSON.stringify(notifs));
+      window.location.href = 'my-complaints.html';
+    }
+
+    function markAllRead() {
+      markAllNotificationsRead(user.username);
+      const banner = document.getElementById('solved-popup-banner');
+      if (banner) banner.remove();
       loadNotifs();
       toggleNotif();
     }
 
     loadDashboard();
     loadNotifs();
+    checkSolvedLoginNotification(user.username);
   </script>
 </body>
 </html>

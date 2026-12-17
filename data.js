@@ -125,9 +125,33 @@ function updateComplaint(id, newStatus, response) {
   const idx = all.findIndex(c => c.id == id);
   if (idx !== -1) {
     all[idx].status = newStatus;
-    if (response) all[idx].response = response;
+    if (response !== undefined && response !== '') all[idx].response = response;
+    all[idx].updated_at = new Date().toISOString();
     localStorage.setItem('acet_complaints', JSON.stringify(all));
   }
+}
+
+// ============================================================
+// STUDENTS & HELPERS
+// ============================================================
+
+const DEMO_STUDENT_PROFILES = [
+  { username: 'student1', name: 'Ramya Nadipalli', email: 'student1@acet.edu', department: 'CSE', isDemo: true },
+  { username: 'priya', name: 'Priya Sharma', email: 'priya@acet.edu', department: 'CSE', isDemo: true },
+  { username: 'rahul', name: 'Rahul Kumar', email: 'rahul@acet.edu', department: 'ECE', isDemo: true }
+];
+
+/** Get all newly registered students (newest first) */
+function getRegisteredStudents() {
+  const list = JSON.parse(localStorage.getItem('acet_registered_users') || '[]');
+  return [...list].reverse();
+}
+
+/** Lookup student display profile by username */
+function getStudentProfile(username) {
+  const registered = JSON.parse(localStorage.getItem('acet_registered_users') || '[]');
+  const found = registered.find(u => u.username === username) || DEMO_STUDENT_PROFILES.find(u => u.username === username);
+  return found || { username, name: username, email: '', department: '' };
 }
 
 // ============================================================
@@ -140,10 +164,33 @@ function getNotifications(username) {
 
 function addNotification(username, notif) {
   const notifs = getNotifications(username);
-  notif.id = Date.now();
+  notif.id = Date.now() + Math.floor(Math.random() * 1000);
   notif.read = false;
+  if (notif.popupDismissed === undefined) notif.popupDismissed = false;
   notifs.unshift(notif);
-  localStorage.setItem('acet_notifs_' + username, JSON.stringify(notifs.slice(0, 20)));
+  localStorage.setItem('acet_notifs_' + username, JSON.stringify(notifs.slice(0, 30)));
+}
+
+function markAllNotificationsRead(username) {
+  const notifs = getNotifications(username).map(n => ({ ...n, read: true, popupDismissed: true }));
+  localStorage.setItem('acet_notifs_' + username, JSON.stringify(notifs));
+}
+
+function dismissSolvedPopup(username, notifId) {
+  const notifs = getNotifications(username).map(n =>
+    (notifId ? n.id === notifId : n.type === 'resolved') ? { ...n, popupDismissed: true } : n
+  );
+  localStorage.setItem('acet_notifs_' + username, JSON.stringify(notifs));
+}
+
+/** Escape HTML special characters for safe DOM interpolation */
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // ============================================================

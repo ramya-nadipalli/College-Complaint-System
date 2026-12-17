@@ -113,7 +113,8 @@ College-Complaint-System/
 | Role | Username | Password |
 |------|----------|----------|
 | Student | student1 | student123 |
-| Admin | admin | admin123 |
+
+*(Admin panel access is restricted to authorized college administrators only.)*
 
 ---
 

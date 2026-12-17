@@ -161,6 +161,7 @@
         const complaint = {
           id: Date.now(),
           student: user.username,
+          studentName: user.name || user.username,
           title,
           category,
           description: desc,
@@ -169,7 +170,8 @@
           submitted_at: new Date().toISOString()
         };
         addComplaint(complaint);
-        addNotification(user.username, { icon: '📝', text: 'Your complaint "' + title + '" has been submitted.', time: new Date().toISOString() });
+        addNotification(user.username, { icon: '📝', type: 'submitted', title, text: 'Your complaint "' + title + '" has been submitted.', time: new Date().toISOString() });
+        addNotification('__admin__', { icon: '📩', type: 'complaint', text: `New complaint from ${user.name || user.username} (@${user.username}): "${title}"`, time: new Date().toISOString() });
         document.getElementById('submit-success').style.display = 'flex';
         document.getElementById('complaint-form').style.display = 'none';
         showToast('Complaint submitted successfully!', 'success');

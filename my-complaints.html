@@ -55,6 +55,7 @@
           <div class="table-header">
             <span class="table-title">All Complaints</span>
             <div class="table-actions">
+              <input type="text" id="stu-search" class="search-input" placeholder="Search title or ID..." oninput="loadComplaints()">
               <select class="filter-select" id="filter-status" onchange="loadComplaints()">
                 <option value="">All Status</option>
                 <option value="Pending">⏳ Pending</option>
@@ -149,9 +150,11 @@
     function loadComplaints() {
       const status = document.getElementById('filter-status').value;
       const cat = document.getElementById('filter-cat').value;
+      const q = document.getElementById('stu-search').value.trim().toLowerCase();
       let complaints = getComplaints(user.username);
       if (status) complaints = complaints.filter(c => c.status === status);
       if (cat) complaints = complaints.filter(c => c.category === cat);
+      if (q) complaints = complaints.filter(c => (c.title || '').toLowerCase().includes(q) || String(c.id).includes(q));
       complaints = [...complaints].reverse();
 
       const tbody = document.getElementById('complaints-tbody');
@@ -162,8 +165,8 @@
       tbody.innerHTML = complaints.map(c => `
         <tr>
           <td style="color:var(--text-muted);font-size:12px;">#${c.id}</td>
-          <td><span style="font-weight:500;">${c.title}</span></td>
-          <td><span class="cat-badge">${c.category}</span></td>
+          <td><span style="font-weight:500;">${escapeHtml(c.title)}</span></td>
+          <td><span class="cat-badge">${escapeHtml(c.category)}</span></td>
           <td>${statusBadge(c.status)}</td>
           <td style="color:var(--text-muted);font-size:12px;">${formatDate(c.submitted_at)}</td>
           <td><button class="btn btn-outline btn-sm" onclick="openDetail(${c.id})">View Details</button></td>

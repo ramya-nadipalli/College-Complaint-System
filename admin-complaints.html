@@ -23,14 +23,15 @@
         <span class="nav-section-label">Management</span>
         <a href="admin-dashboard.html" class="sidebar-link"><span class="link-icon">📊</span> Dashboard</a>
         <a href="admin-complaints.html" class="sidebar-link active"><span class="link-icon">📋</span> All Complaints</a>
+        <a href="admin-students.html" class="sidebar-link"><span class="link-icon">🎓</span> Registered Students <span class="badge" id="sidebar-new-students" style="display:none;">0</span></a>
         <span class="nav-section-label" style="margin-top:24px;">Account</span>
         <a href="#" class="sidebar-link" onclick="logout()"><span class="link-icon">🚪</span> Logout</a>
       </nav>
       <div class="sidebar-footer">
         <div class="user-pill">
-          <div class="avatar" style="background:linear-gradient(135deg,#dc2626,#9333ea);">A</div>
+          <div class="avatar" id="admin-avatar" style="background:linear-gradient(135deg,#dc2626,#9333ea);">S</div>
           <div class="user-info">
-            <span class="user-name" id="admin-name">Admin</span>
+            <span class="user-name" id="admin-name">Sriya Nadipalli</span>
             <span class="user-role" style="color:#fca5a5;">Administrator</span>
           </div>
         </div>
@@ -51,8 +52,9 @@
       <div class="page-content stagger">
         <div class="table-card glass-card">
           <div class="table-header">
-            <span class="table-title">All Complaints <span id="complaint-count" style="color:var(--text-muted);font-size:13px;font-weight:400;"></span></span>
+            <span class="table-title">All Complaints <span id="complaint-count" style="color:var(--text-muted);font-size:13px;font-weight:400;"></span> <span id="student-filter-pill"></span></span>
             <div class="table-actions">
+              <input type="text" id="adm-search" class="search-input" placeholder="Search student or title..." oninput="loadAllComplaints()">
               <select class="filter-select" id="adm-filter-status" onchange="loadAllComplaints()">
                 <option value="">All Status</option>
                 <option value="Pending">⏳ Pending</option>
@@ -136,16 +138,51 @@
   <script>
     adminGuard();
     const user = JSON.parse(localStorage.getItem('acet_user') || '{}');
-    document.getElementById('admin-name').textContent = user.name || 'Admin';
+    document.getElementById('admin-name').textContent = user.name || 'Sriya Nadipalli';
+    document.getElementById('admin-avatar').textContent = (user.name || 'S')[0].toUpperCase();
 
     let currentComplaintId = null;
+    const urlParams = new URLSearchParams(window.location.search);
+    let filterStudent = urlParams.get('student') || '';
+
+    function clearStudentFilter() {
+      filterStudent = '';
+      history.replaceState({}, '', 'admin-complaints.html');
+      loadAllComplaints();
+    }
 
     function loadAllComplaints() {
       const status = document.getElementById('adm-filter-status').value;
       const cat = document.getElementById('adm-filter-cat').value;
+      const q = document.getElementById('adm-search').value.trim().toLowerCase();
+
+      const students = getRegisteredStudents();
+      const newStuCount = students.filter(s => s.seenByAdmin === false).length;
+      const newStuBadge = document.getElementById('sidebar-new-students');
+      newStuBadge.textContent = newStuCount;
+      newStuBadge.style.display = newStuCount ? 'inline-flex' : 'none';
+
+      const pill = document.getElementById('student-filter-pill');
+      if (filterStudent) {
+        pill.innerHTML = `<span class="badge-new" style="margin-left:8px;cursor:pointer;" onclick="clearStudentFilter()" title="Clear student filter">Student: @${escapeHtml(filterStudent)} ✕</span>`;
+      } else {
+        pill.innerHTML = '';
+      }
+
       let all = getAllComplaints();
+      if (filterStudent) all = all.filter(c => c.student === filterStudent);
       if (status) all = all.filter(c => c.status === status);
       if (cat) all = all.filter(c => c.category === cat);
+      if (q) {
+        all = all.filter(c => {
+          const prof = getStudentProfile(c.student);
+          const sName = (c.studentName || prof.name || '').toLowerCase();
+          return (c.title || '').toLowerCase().includes(q) ||
+                 (c.student || '').toLowerCase().includes(q) ||
+                 sName.includes(q) ||
+                 String(c.id).includes(q);
+        });
+      }
       all = [...all].reverse();
 
       document.getElementById('complaint-count').textContent = `(${all.length} complaints)`;
@@ -155,28 +192,37 @@
         tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><span class="empty-icon">📭</span><h3>No complaints found</h3><p>Try clearing the filters.</p></div></td></tr>`;
         return;
       }
-      tbody.innerHTML = all.map(c => `
-        <tr>
-          <td style="color:var(--text-muted);font-size:12px;">#${c.id}</td>
-          <td>👤 <span style="font-weight:500;">${c.student}</span></td>
-          <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.title}</td>
-          <td><span class="cat-badge">${c.category}</span></td>
-          <td>${statusBadge(c.status)}</td>
-          <td style="color:var(--text-muted);font-size:12px;">${formatDate(c.submitted_at)}</td>
-          <td>
-            <button class="btn btn-outline btn-sm" onclick="openManage(${c.id})">⚙️ Manage</button>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = all.map(c => {
+        const prof = getStudentProfile(c.student);
+        const displayName = c.studentName || prof.name || c.student;
+        return `
+          <tr>
+            <td style="color:var(--text-muted);font-size:12px;">#${c.id}</td>
+            <td>
+              <div style="font-weight:500;">👤 ${escapeHtml(displayName)}</div>
+              <div style="font-size:11px;color:var(--text-muted);">@${escapeHtml(c.student)}</div>
+            </td>
+            <td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.title)}</td>
+            <td><span class="cat-badge">${escapeHtml(c.category)}</span></td>
+            <td>${statusBadge(c.status)}</td>
+            <td style="color:var(--text-muted);font-size:12px;">${formatDate(c.submitted_at)}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="openManage(${c.id})">⚙️ Manage</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function openManage(id) {
       const c = getAllComplaints().find(x => x.id == id);
       if (!c) return;
+      const prof = getStudentProfile(c.student);
+      const displayName = c.studentName || prof.name || c.student;
       currentComplaintId = id;
       document.getElementById('manage-modal-title').textContent = c.title;
-      document.getElementById('mng-student').textContent = '👤 ' + c.student;
-      document.getElementById('mng-cat-status').innerHTML = `<span class="cat-badge">${c.category}</span> &nbsp; ${statusBadge(c.status)}`;
+      document.getElementById('mng-student').textContent = `👤 ${displayName} (@${c.student})${prof.department ? ' · ' + prof.department : ''}`;
+      document.getElementById('mng-cat-status').innerHTML = `<span class="cat-badge">${escapeHtml(c.category)}</span> &nbsp; ${statusBadge(c.status)}`;
       document.getElementById('mng-desc').textContent = c.description;
       document.getElementById('mng-status').value = c.status;
       document.getElementById('mng-response').value = c.response || '';
@@ -197,11 +243,27 @@
       // Add notification for the student
       const c = getAllComplaints().find(x => x.id == currentComplaintId);
       if (c) {
-        addNotification(c.student, {
-          icon: newStatus === 'Resolved' ? '✅' : '🔄',
-          text: `Your complaint "${c.title}" status updated to: ${newStatus}`,
-          time: new Date().toISOString()
-        });
+        if (newStatus === 'Resolved') {
+          addNotification(c.student, {
+            icon: '✅',
+            type: 'resolved',
+            complaintId: c.id,
+            title: c.title,
+            response: response,
+            popupDismissed: false,
+            text: `Your problem "${c.title}" was solved!${response ? ' Response: ' + response : ''}`,
+            time: new Date().toISOString()
+          });
+        } else {
+          addNotification(c.student, {
+            icon: newStatus === 'In Progress' ? '🔄' : '⏳',
+            type: 'status',
+            complaintId: c.id,
+            title: c.title,
+            text: `Your complaint "${c.title}" status updated to: ${newStatus}`,
+            time: new Date().toISOString()
+          });
+        }
       }
 
       showToast('Complaint updated successfully! ✅', 'success');

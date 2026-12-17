@@ -52,6 +52,20 @@
           <input type="email" id="reg-email" class="form-control" placeholder="your@email.com" required>
         </div>
       </div>
+      <div class="form-group">
+        <label class="form-label" for="reg-dept">Department</label>
+        <select id="reg-dept" class="form-select" required>
+          <option value="" disabled selected>-- Select department --</option>
+          <option value="CSE">CSE</option>
+          <option value="ECE">ECE</option>
+          <option value="EEE">EEE</option>
+          <option value="IT">IT</option>
+          <option value="MECH">MECH</option>
+          <option value="CIVIL">CIVIL</option>
+          <option value="MBA">MBA</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
         <div class="form-group">
           <label class="form-label" for="reg-password">Password</label>
@@ -81,6 +95,7 @@
 
   <div id="toast-container"></div>
   <script src="main.js"></script>
+  <script src="data.js"></script>
   <script>
     const pwdInput = document.getElementById('reg-password');
     const pwdBar = document.getElementById('pwd-bar');
@@ -111,6 +126,7 @@
       const name = document.getElementById('fullname').value.trim();
       const username = document.getElementById('reg-username').value.trim();
       const email = document.getElementById('reg-email').value.trim();
+      const department = document.getElementById('reg-dept').value;
       const pwd = document.getElementById('reg-password').value;
       const confirm = document.getElementById('confirm-password').value;
       const errEl = document.getElementById('reg-error');
@@ -124,21 +140,32 @@
       if (!name) return showErr('Please enter your full name.');
       if (!username || username.length < 3) return showErr('Username must be at least 3 characters.');
       if (!email.includes('@')) return showErr('Please enter a valid email address.');
+      if (!department) return showErr('Please select your department.');
       if (pwd.length < 6) return showErr('Password must be at least 6 characters.');
       if (pwd !== confirm) return showErr('Passwords do not match.');
 
       // Check if username exists
+      const reserved = ['student1', 'priya', 'rahul', 'admin', 'Sriya Nadipalli'];
       const existing = JSON.parse(localStorage.getItem('acet_registered_users') || '[]');
-      if (existing.find(u => u.username === username)) return showErr('Username already taken. Choose another.');
-      if (existing.find(u => u.email === email)) return showErr('Email already registered.');
+      if (reserved.includes(username) || existing.find(u => u.username.toLowerCase() === username.toLowerCase())) {
+        return showErr('Username already taken. Choose another.');
+      }
+      if (existing.find(u => u.email.toLowerCase() === email.toLowerCase())) return showErr('Email already registered.');
 
       const btn = document.getElementById('reg-btn');
       btn.textContent = 'Creating account…'; btn.disabled = true;
 
       setTimeout(() => {
-        const newUser = { username, name, email, password: pwd, role: 'student' };
+        const now = new Date().toISOString();
+        const newUser = { username, name, email, department, password: pwd, role: 'student', registered_at: now, seenByAdmin: false };
         existing.push(newUser);
         localStorage.setItem('acet_registered_users', JSON.stringify(existing));
+        addNotification('__admin__', {
+          icon: '🎓',
+          type: 'registration',
+          text: `New student registered: ${name} (@${username}, ${department})`,
+          time: now
+        });
         document.getElementById('reg-success').style.display = 'flex';
         document.getElementById('register-form').style.display = 'none';
         setTimeout(() => { window.location.href = 'login.html'; }, 1600);
