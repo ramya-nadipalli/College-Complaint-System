@@ -62,19 +62,19 @@
           </div>
           <div class="stat-card glass-card">
             <div class="stat-card-header">
-              <span class="stat-card-title">Total Registered</span>
+              <span class="stat-card-title">Total Registered Students</span>
               <div class="stat-card-icon" style="background:rgba(99,102,241,0.15);">🎓</div>
             </div>
             <div class="stat-card-value" id="stu-total-count">0</div>
-            <div class="stat-card-sub">Student accounts created</div>
+            <div class="stat-card-sub">Unique student accounts</div>
           </div>
           <div class="stat-card glass-card">
             <div class="stat-card-header">
-              <span class="stat-card-title">Complaints by New Students</span>
+              <span class="stat-card-title">Total Complaints</span>
               <div class="stat-card-icon" style="background:rgba(245,158,11,0.15);">📝</div>
             </div>
             <div class="stat-card-value" style="color:#fcd34d;" id="stu-complaints-count">0</div>
-            <div class="stat-card-sub">Filed by registered students</div>
+            <div class="stat-card-sub">Across all registered students</div>
           </div>
         </div>
 
@@ -128,12 +128,9 @@
       newBadge.textContent = newCount;
       newBadge.style.display = newCount ? 'inline-flex' : 'none';
 
-      const regUsernames = new Set(students.map(s => s.username));
-      const regComplaints = allComplaints.filter(c => regUsernames.has(c.student)).length;
-
       document.getElementById('stu-new-count').textContent = newCount;
       document.getElementById('stu-total-count').textContent = students.length;
-      document.getElementById('stu-complaints-count').textContent = regComplaints;
+      document.getElementById('stu-complaints-count').textContent = allComplaints.length;
 
       const filtered = students.filter(s =>
         !q ||
@@ -152,18 +149,21 @@
       }
 
       tbody.innerHTML = filtered.map(s => {
-        const stuComplaints = allComplaints.filter(c => c.student === s.username);
+        const stuComplaints = allComplaints.filter(c => (c.student || '').toLowerCase() === (s.username || '').toLowerCase());
         const stuPending = stuComplaints.filter(c => c.status === 'Pending').length;
         const isNew = s.seenByAdmin === false;
+        const badgeHtml = isNew
+          ? '<span class="badge-new" style="margin-left:8px;">New</span>'
+          : (s.isDemo ? '<span class="cat-badge" style="margin-left:8px;font-size:10px;">Demo</span>' : '');
         return `
           <tr>
             <td>
               <span style="font-weight:600;">${escapeHtml(s.name)}</span>
-              ${isNew ? '<span class="badge-new" style="margin-left:8px;">New</span>' : ''}
+              ${badgeHtml}
             </td>
             <td style="color:var(--text-secondary);">@${escapeHtml(s.username)}</td>
             <td><span class="cat-badge">${escapeHtml(s.department || 'General')}</span></td>
-            <td style="color:var(--text-muted);font-size:12px;">${escapeHtml(s.email)}</td>
+            <td style="color:var(--text-muted);font-size:12px;">${escapeHtml(s.email || '—')}</td>
             <td style="color:var(--text-muted);font-size:12px;">${formatDate(s.registered_at)}</td>
             <td>
               <span style="font-weight:600;">${stuComplaints.length}</span>

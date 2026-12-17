@@ -150,10 +150,10 @@
           </div>
         </div>
 
-        <!-- Newly Registered Students -->
+        <!-- Registered Students -->
         <div class="table-card glass-card" style="margin-bottom:24px;">
           <div class="table-header">
-            <span class="table-title">🎓 Newly Registered Students <span id="new-stu-count" style="color:var(--text-muted);font-size:13px;font-weight:400;"></span></span>
+            <span class="table-title">🎓 Registered Students <span id="new-stu-count" style="color:var(--text-muted);font-size:13px;font-weight:400;"></span></span>
             <div class="table-actions">
               <a href="admin-students.html" class="btn btn-outline btn-sm">View All Students →</a>
             </div>
@@ -255,20 +255,23 @@
       document.getElementById('adm-leg-ot').textContent = cats.Others;
       drawDonut('adm-donut', [cats.Academics, cats.Hostel, cats.Infrastructure, cats.Others], ['#6366f1','#f59e0b','#10b981','#ec4899'], total);
 
-      // Newly registered students table
+      // Registered students table
       document.getElementById('new-stu-count').textContent = `(${students.length} total)`;
       const stuTbody = document.getElementById('adm-students-tbody');
       if (!students.length) {
-        stuTbody.innerHTML = '<tr><td colspan="6" class="table-empty">No newly registered students yet.</td></tr>';
+        stuTbody.innerHTML = '<tr><td colspan="6" class="table-empty">No registered students yet.</td></tr>';
       } else {
-        stuTbody.innerHTML = students.slice(0, 5).map(s => {
-          const count = all.filter(c => c.student === s.username).length;
+        stuTbody.innerHTML = students.slice(0, 6).map(s => {
+          const count = all.filter(c => (c.student || '').toLowerCase() === (s.username || '').toLowerCase()).length;
+          const badgeHtml = s.seenByAdmin === false
+            ? '<span class="badge-new" style="margin-left:8px;">New</span>'
+            : (s.isDemo ? '<span class="cat-badge" style="margin-left:8px;font-size:10px;">Demo</span>' : '');
           return `
             <tr>
-              <td><span style="font-weight:600;">${escapeHtml(s.name)}</span>${s.seenByAdmin === false ? '<span class="badge-new" style="margin-left:8px;">New</span>' : ''}</td>
+              <td><span style="font-weight:600;">${escapeHtml(s.name)}</span>${badgeHtml}</td>
               <td style="color:var(--text-secondary);">@${escapeHtml(s.username)}</td>
               <td><span class="cat-badge">${escapeHtml(s.department || 'General')}</span></td>
-              <td style="color:var(--text-muted);font-size:12px;">${escapeHtml(s.email)}</td>
+              <td style="color:var(--text-muted);font-size:12px;">${escapeHtml(s.email || '—')}</td>
               <td style="color:var(--text-muted);font-size:12px;">${formatDate(s.registered_at)}</td>
               <td><a href="admin-complaints.html?student=${encodeURIComponent(s.username)}" class="btn btn-ghost btn-sm">${count} filed →</a></td>
             </tr>

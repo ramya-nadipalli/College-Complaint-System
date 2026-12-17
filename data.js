@@ -136,15 +136,46 @@ function updateComplaint(id, newStatus, response) {
 // ============================================================
 
 const DEMO_STUDENT_PROFILES = [
-  { username: 'student1', name: 'Ramya Nadipalli', email: 'student1@acet.edu', department: 'CSE', isDemo: true },
-  { username: 'priya', name: 'Priya Sharma', email: 'priya@acet.edu', department: 'CSE', isDemo: true },
-  { username: 'rahul', name: 'Rahul Kumar', email: 'rahul@acet.edu', department: 'ECE', isDemo: true }
+  { username: 'student1', name: 'Ramya Nadipalli', email: 'student1@acet.edu', department: 'CSE', registered_at: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString(), seenByAdmin: true, isDemo: true },
+  { username: 'priya', name: 'Priya Sharma', email: 'priya@acet.edu', department: 'CSE', registered_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(), seenByAdmin: true, isDemo: true },
+  { username: 'rahul', name: 'Rahul Kumar', email: 'rahul@acet.edu', department: 'ECE', registered_at: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString(), seenByAdmin: true, isDemo: true }
 ];
 
-/** Get all newly registered students (newest first) */
+/** Get all students (newly registered + pre-seeded demo students, deduplicated by username, newest first) */
 function getRegisteredStudents() {
-  const list = JSON.parse(localStorage.getItem('acet_registered_users') || '[]');
-  return [...list].reverse();
+  const registered = JSON.parse(localStorage.getItem('acet_registered_users') || '[]');
+  const byUsername = new Map();
+
+  DEMO_STUDENT_PROFILES.forEach(s => {
+    byUsername.set(s.username.toLowerCase(), { ...s });
+  });
+
+  registered.forEach(s => {
+    const key = (s.username || '').trim().toLowerCase();
+    if (!key) return;
+    byUsername.set(key, { ...byUsername.get(key), ...s, isDemo: false });
+  });
+
+  // Ensure every complaint author appears once in the student directory
+  getAllComplaints().forEach(c => {
+    const key = (c.student || '').trim().toLowerCase();
+    if (key && !byUsername.has(key)) {
+      byUsername.set(key, {
+        username: c.student,
+        name: c.studentName || c.student,
+        email: '',
+        department: 'General',
+        registered_at: c.submitted_at,
+        seenByAdmin: true
+      });
+    }
+  });
+
+  return Array.from(byUsername.values()).sort((a, b) => {
+    const ta = a.registered_at ? new Date(a.registered_at).getTime() : 0;
+    const tb = b.registered_at ? new Date(b.registered_at).getTime() : 0;
+    return tb - ta;
+  });
 }
 
 /** Lookup student display profile by username */
